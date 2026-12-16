@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 #v10.4.2
+        with:
+          enable-cache: true
+
+      # pre-commit runs ruff on commit and mypy on pre-push, but neither runs
+      # for a push made with --no-verify or a clone without hooks installed.
+      - name: Lint
+        run: make lint
+
+      - name: Test
+        run: make test

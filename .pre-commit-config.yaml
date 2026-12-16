@@ -1,0 +1,30 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: uv run mypy .
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: clang-format
+        name: clang-format
+        entry: make lint-cpp
+        language: system
+        pass_filenames: false
+        files: ^cpp/.*\.(cpp|h)$
+
+      # - id: pytest
+      #   name: pytest
+      #   entry: uv run pytest
+      #   language: system
+      #   pass_filenames: false
+      #   stages: [pre-push]
+

@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 from bson import ObjectId
 from pymongo.database import Database
@@ -31,7 +33,7 @@ def test_versions_are_unique_and_ascending() -> None:
 
 
 def test_migrate_creates_the_collections(db: Database[Doc]) -> None:
-    assert migrate(db) == [1]
+    assert migrate(db) == [1, 2]
     names = set(db.list_collection_names())
     assert {"commits", "machines", "runs", "results", "schema_migrations"} <= names
 
@@ -68,3 +70,16 @@ def test_a_commit_must_be_a_full_sha(db: Database[Doc]) -> None:
     migrate(db)
     with pytest.raises(WriteError):
         db["results"].insert_one(result(commit="abc123"))
+
+
+def test_a_run_is_unique_per_commit_machine_and_start(db: Database[Doc]) -> None:
+    migrate(db)
+    run: Doc = {
+        "commit": SHA,
+        "machine": "laptop",
+        "started_at": datetime(2026, 1, 1, tzinfo=UTC),
+        "harness_version": 1,
+    }
+    db["runs"].insert_one(dict(run))
+    with pytest.raises(DuplicateKeyError):
+        db["runs"].insert_one(dict(run))

@@ -124,7 +124,19 @@ class Migration:
     apply: Callable[[Database[Doc]], None]
 
 
-MIGRATIONS = [Migration(1, "collections, validators and indexes", _m001)]
+def _m002(db: Database[Doc]) -> None:
+    """One run per commit, machine and start time, so ingest can repeat."""
+    db["runs"].create_index(
+        [("commit", 1), ("machine", 1), ("started_at", 1)],
+        unique=True,
+        name="run_identity",
+    )
+
+
+MIGRATIONS = [
+    Migration(1, "collections, validators and indexes", _m001),
+    Migration(2, "one run per commit, machine and start", _m002),
+]
 
 
 def migrate(db: Database[Doc]) -> list[int]:

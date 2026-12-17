@@ -1,6 +1,6 @@
 UV := uv run
 
-.PHONY: lint format test migrate
+.PHONY: lint format test migrate bench
 lint:
 	$(UV) ruff check .
 	$(UV) ruff format --check .
@@ -15,3 +15,6 @@ test:
 
 migrate:
 	$(UV) squaredle-perf migrate
+
+bench:
+	$(UV) squaredle-perf bench $(ARGS)

@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from pymongo.database import Database
@@ -39,4 +40,18 @@ def test_migrate_without_a_uri_exits_1(
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "MONGO_URI" in captured.err
+    get_config.cache_clear()
+
+
+def test_bench_without_word_lists_exits_1(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("SQUAREDLE_WORDLIST_DIR", str(tmp_path))
+    get_config.cache_clear()
+    assert main(["bench"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "word lists" in captured.err
     get_config.cache_clear()

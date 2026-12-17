@@ -1,10 +1,19 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
+from squaredle_perf.bench import BenchError, run_suite
 from squaredle_perf.config import get_config
 from squaredle_perf.migrations import migrate
 from squaredle_perf.store import Store
+
+
+def repetitions(value: str) -> int:
+    number = int(value)
+    if number < 3:
+        raise argparse.ArgumentTypeError("needs at least 3 for a median")
+    return number
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -12,7 +21,23 @@ def build_parser() -> argparse.ArgumentParser:
         prog="squaredle-perf", description="Squaredle benchmark history"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+
     commands.add_parser("migrate", help="create or update collections and indexes")
+
+    bench = commands.add_parser(
+        "bench", help="run the solver's benchmark suite at one commit"
+    )
+    bench.add_argument(
+        "--rev", default="HEAD", help="commit, branch or tag in the solver repo"
+    )
+    bench.add_argument("--repetitions", type=repetitions, default=5)
+    bench.add_argument("--filter", help="Google Benchmark filter, anchored with ^")
+    pinning = bench.add_mutually_exclusive_group()
+    pinning.add_argument("--cpu", type=int, help="pin to this CPU (default BENCH_CPU)")
+    pinning.add_argument("--no-pin", action="store_true", help="do not pin the run")
+    bench.add_argument(
+        "--out", type=Path, help="output file (default out/bench-<sha12>.json)"
+    )
     return parser
 
 
@@ -27,7 +52,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 print("up to date")
             return 0
-    except ValueError as error:
+        if args.command == "bench":
+            config = get_config()
+            cpu = None if args.no_pin else (args.cpu or config.BENCH_CPU)
+            written = run_suite(
+                repo=config.SOLVER_REPO,
+                worktree=config.WORKTREE_DIR,
+                rev=args.rev,
+                wordlist_dir=config.wordlist_dir(),
+                repetitions=args.repetitions,
+                filter=args.filter,
+                cpu=cpu,
+                out=args.out,
+            )
+            print(f"wrote {written}")
+            return 0
+    except (ValueError, BenchError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     return 1

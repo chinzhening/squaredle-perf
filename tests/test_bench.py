@@ -8,6 +8,7 @@ from squaredle_perf.bench import (
     bench_command,
     check_wordlists,
     checkout,
+    environment,
     machine_info,
     require_harness,
     resolve_commit,
@@ -113,3 +114,7 @@ def test_machine_info_names_the_machine() -> None:
     info = machine_info()
     assert info["id"]
     assert set(info) == {"id", "cpu", "cores", "kernel"}
+
+
+def test_environment_records_the_governor_and_aslr() -> None:
+    assert set(environment(2)) == {"governor", "aslr"}

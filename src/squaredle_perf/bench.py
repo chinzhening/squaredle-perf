@@ -156,6 +156,22 @@ def machine_info() -> dict[str, Any]:
     }
 
 
+def _read(path: str) -> str | None:
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return None
+
+
+def environment(cpu: int | None) -> dict[str, str | None]:
+    """Settings that move a benchmark, recorded so runs can be compared."""
+    cpufreq = f"/sys/devices/system/cpu/cpu{cpu or 0}/cpufreq"
+    return {
+        "governor": _read(f"{cpufreq}/scaling_governor"),
+        "aslr": _read("/proc/sys/kernel/randomize_va_space"),
+    }
+
+
 def require_harness(benchmark: dict[str, Any]) -> str:
     """The harness version, or an error for a commit that predates it."""
     version = benchmark.get("context", {}).get("harness_version")
@@ -216,6 +232,7 @@ def run_suite(
             "finished_at": finished.isoformat(),
             "harness_version": harness_version,
             "pinned_cpu": cpu,
+            "environment": environment(cpu),
             "repetitions": repetitions,
             "filter": filter,
             "command": command,

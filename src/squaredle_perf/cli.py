@@ -5,6 +5,7 @@ from pathlib import Path
 
 from squaredle_perf.bench import BenchError, run_suite
 from squaredle_perf.config import get_config
+from squaredle_perf.ingest import IngestError, ingest, load_envelope
 from squaredle_perf.migrations import migrate
 from squaredle_perf.store import Store
 
@@ -38,6 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument(
         "--out", type=Path, help="output file (default out/bench-<sha12>.json)"
     )
+
+    store = commands.add_parser("ingest", help="store bench files in MongoDB")
+    store.add_argument("files", nargs="+", type=Path, help="files from `bench`")
     return parser
 
 
@@ -67,7 +71,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(f"wrote {written}")
             return 0
-    except (ValueError, BenchError) as error:
+        if args.command == "ingest":
+            envelopes = [load_envelope(path) for path in args.files]
+            with Store.from_config(get_config()) as store:
+                for envelope in envelopes:
+                    s = ingest(store.db, envelope)
+                    print(
+                        f"{s.sha[:12]} new {s.new} "
+                        f"updated {s.updated} unchanged {s.unchanged}"
+                    )
+            return 0
+    except (ValueError, BenchError, IngestError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     return 1

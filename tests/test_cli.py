@@ -25,7 +25,7 @@ def test_migrate_applies_then_reports_up_to_date(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     assert main(["migrate"]) == 0
-    assert capsys.readouterr().out == "applied: 1\n"
+    assert capsys.readouterr().out == "applied: 1, 2\n"
     assert main(["migrate"]) == 0
     assert capsys.readouterr().out == "up to date\n"
 
@@ -55,3 +55,12 @@ def test_bench_without_word_lists_exits_1(
     assert captured.out == ""
     assert "word lists" in captured.err
     get_config.cache_clear()
+
+
+def test_ingest_reports_a_file_that_cannot_be_read(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    assert main(["ingest", str(tmp_path / "missing.json")]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "cannot read" in captured.err

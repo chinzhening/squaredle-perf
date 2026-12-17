@@ -1,0 +1,35 @@
+@import './shibui.css';
+
+:root {
+	--font-monospace: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html {
+	color: var(--text-1);
+	background: var(--background);
+}
+
+body {
+	margin: 0;
+}
+
+::selection {
+	background-color: var(--selection);
+	color: var(--text-1);
+}
+
+.page-content {
+	max-width: 80ch;
+	margin-inline: auto;
+	padding-inline: 1.5rem;
+}
+
+.section-heading {
+	margin-top: 3rem;
+	color: var(--text-1);
+	font-family: var(--font-monospace);
+	font-size: 0.875rem;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}

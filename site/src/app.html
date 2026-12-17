@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="icon" href="%sveltekit.assets%/favicon.svg" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        %sveltekit.head%
+
+        <script>
+            // Apply the saved theme before first paint.
+            (() => {
+                try {
+                    const saved = localStorage.getItem('theme');
+                    if (saved === 'light' || saved === 'dark') {
+                        document.documentElement.setAttribute('color-scheme', saved);
+                    }
+                } catch {
+                    // Storage can be unavailable. The system preference applies.
+                }
+            })();
+        </script>
+    </head>
+    <body data-sveltekit-preload-data="hover">
+        <div style="display: contents">%sveltekit.body%</div>
+    </body>
+</html>

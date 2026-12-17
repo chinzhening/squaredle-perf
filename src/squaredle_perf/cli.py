@@ -5,6 +5,7 @@ from pathlib import Path
 
 from squaredle_perf.bench import BenchError, run_suite
 from squaredle_perf.config import get_config
+from squaredle_perf.export import DEFAULT_OUT, ExportError, export
 from squaredle_perf.ingest import IngestError, ingest, load_envelope
 from squaredle_perf.migrations import migrate
 from squaredle_perf.store import Store
@@ -42,6 +43,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     store = commands.add_parser("ingest", help="store bench files in MongoDB")
     store.add_argument("files", nargs="+", type=Path, help="files from `bench`")
+
+    series = commands.add_parser("export", help="write the site data from MongoDB")
+    series.add_argument("--machine", help="machine to chart (needed if several)")
+    series.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output file")
     return parser
 
 
@@ -81,7 +86,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                         f"updated {s.updated} unchanged {s.unchanged}"
                     )
             return 0
-    except (ValueError, BenchError, IngestError) as error:
+        if args.command == "export":
+            with Store.from_config(get_config()) as store:
+                data = export(store.db, args.machine, args.out)
+            points = sum(len(s["points"]) for s in data["series"].values())
+            print(f"wrote {args.out}: {len(data['series'])} series, {points} points")
+            return 0
+    except (ValueError, BenchError, IngestError, ExportError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     return 1

@@ -7,11 +7,15 @@ authors = [
     { name = "Chin Zhe Ning", email = "ning.chin03@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "pydantic-settings>=2.16.4",
+    "pymongo>=4.20.3",
+]
 
 [tool.ruff]
 target-version = "py313"
 line-length = 88
+extend-exclude = ["site"]
 exclude = [
     ".git",
     ".venv",
@@ -37,12 +41,13 @@ line-ending = "auto"
 [tool.mypy]
 python_version = "3.13"
 strict = true
+exclude = ["^site/"]
 warn_unused_configs = true
 warn_return_any = true
 warn_unused_ignores = true
 
 [project.scripts]
-squaredle-perf = "squaredle_perf:main"
+squaredle-perf = "squaredle_perf.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

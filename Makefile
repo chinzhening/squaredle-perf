@@ -1,6 +1,6 @@
 UV := uv run
 
-.PHONY: lint format test
+.PHONY: lint format test migrate
 lint:
 	$(UV) ruff check .
 	$(UV) ruff format --check .
@@ -12,3 +12,6 @@ format:
 
 test:
 	$(UV) pytest
+
+migrate:
+	$(UV) squaredle-perf migrate

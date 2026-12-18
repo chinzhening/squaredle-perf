@@ -45,13 +45,13 @@ export interface Group {
     shared: Point | undefined;
 }
 
-function size(board: string): number {
+export function boardSize(board: string): number {
     const match = /(\d+)x\d+/.exec(board);
     return match ? Number(match[1]) : Infinity;
 }
 
 function bySize(a: Entry, b: Entry): number {
-    return size(a.series.board) - size(b.series.board) || a.key.localeCompare(b.key);
+    return boardSize(a.series.board) - boardSize(b.series.board) || a.key.localeCompare(b.key);
 }
 
 export function groupSeries(dataset: Dataset): Group[] {

@@ -1,5 +1,7 @@
 <script lang="ts">
     import Chart from '#lib/Chart.svelte';
+    import ExternalLink from '#lib/ExternalLink.svelte';
+    import ScalingChart from '#lib/ScalingChart.svelte';
     import ThemeToggle from '#lib/ThemeToggle.svelte';
     import { commitUrl, groupSeries } from '#lib/data.ts';
     import { ms, percent } from '#lib/format.ts';
@@ -36,57 +38,59 @@
                 {#if group.shared}
                     <p class="muted latest">
                         Latest commit
-                        <a
-                            href={commitUrl(group.shared.commit)}
-                            target="_blank"
-                            rel="external noopener noreferrer">{group.shared.commit.slice(0, 7)}</a
+                        <ExternalLink href={commitUrl(group.shared.commit)}
+                            >{group.shared.commit.slice(0, 7)}</ExternalLink
                         >
                         {group.shared.subject} · {group.shared.date.slice(0, 10)}
                     </p>
                 {/if}
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th>board</th>
-                            <th class="num">latest ({group.entries[0]?.series.unit})</th>
-                            <th class="num">vs previous</th>
-                            <th class="num">noise</th>
-                            {#if !group.shared}
-                                <th>commit</th>
-                            {/if}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {#each group.entries as entry (entry.key)}
+                <div class="panel">
+                    <figure class="scaling">
+                        <figcaption>Runtime by board size</figcaption>
+                        <ScalingChart entries={group.entries} />
+                    </figure>
+
+                    <table>
+                        <thead>
                             <tr>
-                                <td>{entry.series.board}</td>
-                                <td class="num">{ms(entry.latest.value)}</td>
-                                <td class="num">
-                                    {entry.previous
-                                        ? percent(
-                                              entry.latest.value / entry.previous.value - 1,
-                                              true
-                                          )
-                                        : '–'}
-                                </td>
-                                <td class="num">
-                                    {entry.latest.cv === null ? '–' : percent(entry.latest.cv)}
-                                </td>
+                                <th>board</th>
+                                <th class="num">latest ({group.entries[0]?.series.unit})</th>
+                                <th class="num">vs previous</th>
+                                <th class="num">noise</th>
                                 {#if !group.shared}
-                                    <td>
-                                        <a
-                                            href={commitUrl(entry.latest.commit)}
-                                            target="_blank"
-                                            rel="external noopener noreferrer"
-                                            >{entry.latest.commit.slice(0, 7)}</a
-                                        >
-                                    </td>
+                                    <th>commit</th>
                                 {/if}
                             </tr>
-                        {/each}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {#each group.entries as entry (entry.key)}
+                                <tr>
+                                    <td>{entry.series.board}</td>
+                                    <td class="num">{ms(entry.latest.value)}</td>
+                                    <td class="num">
+                                        {entry.previous
+                                            ? percent(
+                                                  entry.latest.value / entry.previous.value - 1,
+                                                  true
+                                              )
+                                            : '–'}
+                                    </td>
+                                    <td class="num">
+                                        {entry.latest.cv === null ? '–' : percent(entry.latest.cv)}
+                                    </td>
+                                    {#if !group.shared}
+                                        <td>
+                                            <ExternalLink href={commitUrl(entry.latest.commit)}
+                                                >{entry.latest.commit.slice(0, 7)}</ExternalLink
+                                            >
+                                        </td>
+                                    {/if}
+                                </tr>
+                            {/each}
+                        </tbody>
+                    </table>
+                </div>
 
                 <div class="charts">
                     {#each group.entries as entry (entry.key)}
@@ -140,14 +144,31 @@
         margin: 0 0 0.75rem;
         font-size: 0.85rem;
     }
-    .latest a,
-    td a {
-        color: var(--link);
+    .panel {
+        max-width: 44rem;
+        margin-inline: auto;
+        border: 1px solid var(--border);
+        border-radius: 0.25rem;
     }
-    .latest a:hover,
-    td a:hover {
-        color: var(--link);
-        opacity: 0.7;
+    .scaling {
+        margin: 0;
+        padding: 1.5rem 1.5rem 1rem;
+    }
+    .panel th:first-child,
+    .panel td:first-child {
+        padding-left: 1.5rem;
+    }
+    .panel th:last-child,
+    .panel td:last-child {
+        padding-right: 1.5rem;
+    }
+    .panel table {
+        border-top: 1px solid var(--border);
+        border-radius: 0 0 0.2rem 0.2rem;
+        background: var(--surface-1);
+    }
+    .panel tbody tr:last-child td {
+        border-bottom: none;
     }
     table {
         width: 100%;

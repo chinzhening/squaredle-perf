@@ -32,6 +32,19 @@
         {#each groups as group (group.name)}
             <section>
                 <h2>{group.name}</h2>
+
+                {#if group.shared}
+                    <p class="muted latest">
+                        Latest commit
+                        <a
+                            href={commitUrl(group.shared.commit)}
+                            target="_blank"
+                            rel="external noopener noreferrer">{group.shared.commit.slice(0, 7)}</a
+                        >
+                        {group.shared.subject} · {group.shared.date.slice(0, 10)}
+                    </p>
+                {/if}
+
                 <table>
                     <thead>
                         <tr>
@@ -39,7 +52,9 @@
                             <th class="num">latest ({group.entries[0]?.series.unit})</th>
                             <th class="num">vs previous</th>
                             <th class="num">noise</th>
-                            <th>commit</th>
+                            {#if !group.shared}
+                                <th>commit</th>
+                            {/if}
                         </tr>
                     </thead>
                     <tbody>
@@ -58,11 +73,16 @@
                                 <td class="num">
                                     {entry.latest.cv === null ? '–' : percent(entry.latest.cv)}
                                 </td>
-                                <td>
-                                    <a href={commitUrl(entry.latest.commit)} rel="noreferrer"
-                                        >{entry.latest.commit.slice(0, 7)}</a
-                                    >
-                                </td>
+                                {#if !group.shared}
+                                    <td>
+                                        <a
+                                            href={commitUrl(entry.latest.commit)}
+                                            target="_blank"
+                                            rel="external noopener noreferrer"
+                                            >{entry.latest.commit.slice(0, 7)}</a
+                                        >
+                                    </td>
+                                {/if}
                             </tr>
                         {/each}
                     </tbody>
@@ -116,6 +136,19 @@
     .muted {
         color: var(--text-2);
     }
+    .latest {
+        margin: 0 0 0.75rem;
+        font-size: 0.85rem;
+    }
+    .latest a,
+    td a {
+        color: var(--link);
+    }
+    .latest a:hover,
+    td a:hover {
+        color: var(--link);
+        opacity: 0.7;
+    }
     table {
         width: 100%;
         border-collapse: collapse;
@@ -152,12 +185,5 @@
     footer {
         margin-top: 3rem;
         font-size: 0.8rem;
-    }
-    td a {
-        color: var(--link);
-    }
-    td a:hover {
-        color: var(--link);
-        opacity: 0.7;
     }
 </style>

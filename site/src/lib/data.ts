@@ -25,6 +25,12 @@ export interface Dataset {
 
 export const FORMAT = 1;
 
+export const SOLVER_URL = 'https://github.com/chinzhening/squaredle-solver';
+
+export function commitUrl(sha: string): string {
+    return `${SOLVER_URL}/commit/${sha}`;
+}
+
 export interface Entry {
     key: string;
     series: Series;
@@ -35,6 +41,8 @@ export interface Entry {
 export interface Group {
     name: string;
     entries: Entry[];
+    /** The latest commit, when every row in the group has the same one. */
+    shared: Point | undefined;
 }
 
 function size(board: string): number {
@@ -56,11 +64,9 @@ export function groupSeries(dataset: Dataset): Group[] {
         entries.push({ key, series, latest, previous: series.points.at(-2) });
         groups.set(name, entries);
     }
-    return [...groups].map(([name, entries]) => ({ name, entries: entries.sort(bySize) }));
-}
-
-export const SOLVER_URL = 'https://github.com/chinzhening/squaredle-solver';
-
-export function commitUrl(sha: string): string {
-    return `${SOLVER_URL}/commit/${sha}`;
+    return [...groups].map(([name, entries]) => {
+        const first = entries[0]?.latest;
+        const same = first !== undefined && entries.every((e) => e.latest.commit === first.commit);
+        return { name, entries: entries.sort(bySize), shared: same ? first : undefined };
+    });
 }

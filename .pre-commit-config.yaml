@@ -14,13 +14,6 @@ repos:
         pass_filenames: false
         stages: [pre-push]
 
-      - id: clang-format
-        name: clang-format
-        entry: make lint-cpp
-        language: system
-        pass_filenames: false
-        files: ^cpp/.*\.(cpp|h)$
-
       # - id: pytest
       #   name: pytest
       #   entry: uv run pytest

@@ -33,3 +33,25 @@ body {
 	letter-spacing: 0.05em;
 	text-transform: uppercase;
 }
+
+:root {
+	--link: #a9c5dd;
+	--series: #dda6a0;
+}
+
+@media (prefers-color-scheme: light) {
+	:root {
+		--link: #456c91;
+		--series: #9c514d;
+	}
+}
+
+:root[color-scheme='light'] {
+	--link: #456c91;
+	--series: #9c514d;
+}
+
+:root[color-scheme='dark'] {
+	--link: #a9c5dd;
+	--series: #dda6a0;
+}

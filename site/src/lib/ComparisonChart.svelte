@@ -68,8 +68,6 @@
             const own = dots.filter((dot) => dot.solver === solver);
             const colour = `var(--solver-${solver})`;
             const shift = (index - (solvers.length - 1) / 2) * 5;
-            const end = own.filter((dot) => dot.size === last);
-            const mean = end.reduce((sum, dot) => sum + dot.value, 0) / Math.max(end.length, 1);
             return [
                 Plot.lineY(
                     own,
@@ -85,14 +83,6 @@
                     fill: colour,
                     stroke: colour,
                     dx: shift
-                }),
-                Plot.text(end.length ? [{ size: last, value: mean, solver }] : [], {
-                    x: 'size',
-                    y: 'value',
-                    text: 'solver',
-                    fill: colour,
-                    dx: 10 + shift,
-                    textAnchor: 'start'
                 })
             ];
         });
@@ -104,7 +94,7 @@
             width,
             height: 220,
             marginLeft: 48,
-            marginRight: 56,
+            marginRight: 16,
             style: {
                 background: 'transparent',
                 color: 'var(--text-1)',

@@ -16,8 +16,8 @@
         if (width === 0) return;
         const rows: Row[] = entries
             .map((entry) => ({
-                board: entry.series.board,
-                size: boardSize(entry.series.board),
+                board: entry.board,
+                size: boardSize(entry.board),
                 value: entry.latest.value
             }))
             .filter((row) => Number.isFinite(row.size));

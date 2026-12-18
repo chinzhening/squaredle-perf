@@ -1,8 +1,163 @@
+<script lang="ts">
+    import Chart from '#lib/Chart.svelte';
+    import ThemeToggle from '#lib/ThemeToggle.svelte';
+    import { commitUrl, groupSeries } from '#lib/data.ts';
+    import { ms, percent } from '#lib/format.ts';
+    import type { PageData } from './$types';
+
+    let { data }: { data: PageData } = $props();
+    const dataset = $derived(data.dataset);
+    const groups = $derived(dataset ? groupSeries(dataset) : []);
+</script>
+
 <svelte:head>
     <title>squaredle-perf</title>
+    <meta name="description" content="Benchmark history of the Squaredle solver" />
 </svelte:head>
 
-<main class="page-content">
-    <h1 class="section-heading">squaredle-perf</h1>
-    <p>Benchmark history for squaredle-solver.</p>
+<main>
+    <header>
+        <h1>squaredle-perf</h1>
+        <ThemeToggle />
+    </header>
+
+    {#if !dataset}
+        <p class="muted">No data yet. Run <code>make series</code> and build again.</p>
+    {:else}
+        <p class="muted">
+            Solver benchmark history, one point per commit. Lower is faster. Measured on
+            {dataset.machine.cpu}.
+        </p>
+
+        {#each groups as group (group.name)}
+            <section>
+                <h2>{group.name}</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>board</th>
+                            <th class="num">latest ({group.entries[0]?.series.unit})</th>
+                            <th class="num">vs previous</th>
+                            <th class="num">noise</th>
+                            <th>commit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {#each group.entries as entry (entry.key)}
+                            <tr>
+                                <td>{entry.series.board}</td>
+                                <td class="num">{ms(entry.latest.value)}</td>
+                                <td class="num">
+                                    {entry.previous
+                                        ? percent(
+                                              entry.latest.value / entry.previous.value - 1,
+                                              true
+                                          )
+                                        : '–'}
+                                </td>
+                                <td class="num">
+                                    {entry.latest.cv === null ? '–' : percent(entry.latest.cv)}
+                                </td>
+                                <td>
+                                    <a href={commitUrl(entry.latest.commit)} rel="noreferrer"
+                                        >{entry.latest.commit.slice(0, 7)}</a
+                                    >
+                                </td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+
+                <div class="charts">
+                    {#each group.entries as entry (entry.key)}
+                        <figure>
+                            <figcaption>{entry.series.board}</figcaption>
+                            <Chart series={entry.series} />
+                        </figure>
+                    {/each}
+                </div>
+            </section>
+        {/each}
+
+        <footer class="muted">
+            Updated {dataset.generated_at.slice(0, 10)}.
+            <a href="https://github.com/chinzhening/squaredle-solver" rel="noreferrer">Solver</a>
+            ·
+            <a href="https://github.com/chinzhening/squaredle-perf" rel="noreferrer">Source</a>
+        </footer>
+    {/if}
 </main>
+
+<style>
+    main {
+        max-width: 64rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+    }
+    header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border);
+    }
+    h1 {
+        font-family: ui-monospace, monospace;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+    h2 {
+        margin: 2rem 0 0.75rem;
+        font-family: ui-monospace, monospace;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--text-2);
+    }
+    .muted {
+        color: var(--text-2);
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+    }
+    th,
+    td {
+        padding: 0.4rem 0.5rem;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+    }
+    th {
+        font-weight: 500;
+        color: var(--text-2);
+    }
+    .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    .charts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+        gap: 2rem 1.5rem;
+        margin-top: 2rem;
+    }
+    figure {
+        margin: 0;
+    }
+    figcaption {
+        margin-bottom: 0.25rem;
+        font-family: ui-monospace, monospace;
+        font-size: 0.8rem;
+    }
+    footer {
+        margin-top: 3rem;
+        font-size: 0.8rem;
+    }
+    td a {
+        color: var(--link);
+    }
+    td a:hover {
+        color: var(--link);
+        opacity: 0.7;
+    }
+</style>

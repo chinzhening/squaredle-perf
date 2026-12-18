@@ -44,3 +44,34 @@ jobs:
         env:
           # Fail instead of skipping when the service container is unreachable.
           REQUIRE_MONGO: "1"
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      # The version pinned in site/package.json is what pnpm switches to.
+      - name: Install pnpm
+        run: npm install --global pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Check
+        run: pnpm run check
+
+      - name: Lint
+        run: pnpm run lint
+
+      # No series.json exists in a clean clone, so this also builds the
+      # "no data yet" page.
+      - name: Build
+        run: pnpm run build

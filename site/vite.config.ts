@@ -10,7 +10,14 @@ export default defineConfig({
                 runes: ({ filename }) =>
                     filename.split(/[/\\]/).includes('node_modules') ? undefined : true
             },
-            adapter: adapter()
+            adapter: adapter(),
+            prerender: {
+                // A clean clone has no data file yet, and the page handles that case.
+                handleHttpError: ({ path, message }) => {
+                    if (path === '/data/series.json') return;
+                    throw new Error(message);
+                }
+            }
         })
     ]
 });

@@ -3,7 +3,6 @@
     import ExternalLink from '#lib/ExternalLink.svelte';
     import MachineInfo from '#lib/MachineInfo.svelte';
     import ScalingChart from '#lib/ScalingChart.svelte';
-    import ThemeToggle from '#lib/ThemeToggle.svelte';
     import { commitUrl, groupSeries, type Point } from '#lib/data.ts';
     import { ms, percent } from '#lib/format.ts';
     import type { PageData } from './$types';
@@ -23,143 +22,110 @@
     <meta name="description" content="Benchmark history of the Squaredle solver" />
 </svelte:head>
 
-<main>
-    <header>
-        <h1>squaredle-perf</h1>
-        <ThemeToggle />
-    </header>
+{#if !dataset}
+    <p class="muted">No data yet. Run <code>make series</code> and build again.</p>
+{:else}
+    <p class="muted">
+        Squaredle Solver benchmark history. Measured on {dataset.machine.cpu}, with other details
+        provided at the bottom of the page. Benchmarks are ran by hand, so not every commit is
+        tracked.
+    </p>
 
-    {#if !dataset}
-        <p class="muted">No data yet. Run <code>make series</code> and build again.</p>
-    {:else}
-        <p class="muted">
-            Squaredle Solver benchmark history. Measured on {dataset.machine.cpu}, with other
-            details provided at the bottom of the page. Benchmarks are ran by hand, so not every
-            commit is tracked.
-        </p>
-
-        {#each groups as group (group.name)}
-            <section>
-                <h2>{group.name}</h2>
-
-                {#if group.shared}
-                    <p class="muted latest">
-                        Latest commit
-                        <ExternalLink href={commitUrl(group.shared.commit)}
-                            >{group.shared.commit.slice(0, 7)}</ExternalLink
-                        >
-                        {group.shared.subject} · {group.shared.date.slice(0, 10)}
-                    </p>
-                {/if}
-
-                <p class="muted note">
-                    The chart shows how the latest commit scales with board size. Next to it, the
-                    table lists the latest runtime of each board against the runtimes for the
-                    previous commit.
-                </p>
-
-                <div class="panel">
-                    <figure class="scaling">
-                        <figcaption>Runtime by board size</figcaption>
-                        <ScalingChart entries={group.entries} />
-                    </figure>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>board</th>
-                                <th class="num">latest ({group.entries[0]?.series.unit})</th>
-                                <th class="num">vs prev</th>
-                                <th class="num">noise</th>
-                                {#if !group.shared}
-                                    <th>commit</th>
-                                {/if}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {#each group.entries as entry (entry.key)}
-                                <tr>
-                                    <td>{entry.board}</td>
-                                    <td class="num">{ms(entry.latest.value)}</td>
-                                    <td class="num">
-                                        {entry.previous
-                                            ? percent(
-                                                  entry.latest.value / entry.previous.value - 1,
-                                                  true
-                                              )
-                                            : '–'}
-                                    </td>
-                                    <td class="num">
-                                        {noise(entry.latest)}
-                                    </td>
-                                    {#if !group.shared}
-                                        <td>
-                                            <ExternalLink href={commitUrl(entry.latest.commit)}
-                                                >{entry.latest.commit.slice(0, 7)}</ExternalLink
-                                            >
-                                        </td>
-                                    {/if}
-                                </tr>
-                            {/each}
-                        </tbody>
-                    </table>
-                </div>
-
-                <p class="muted note">
-                    noise is the variance in repeated measurements of the benchmark in the same
-                    commit.
-                </p>
-
-                <div class="charts">
-                    {#each group.entries as entry (entry.key)}
-                        <figure>
-                            <figcaption>{entry.board}</figcaption>
-                            <Chart series={entry.series} />
-                        </figure>
-                    {/each}
-                </div>
-
-                <p class="muted note">runtimes for each board over the past few commits.</p>
-            </section>
-        {/each}
-
+    {#each groups as group (group.name)}
         <section>
-            <h2>Machine</h2>
+            <h2>{group.name}</h2>
+
+            {#if group.shared}
+                <p class="muted latest">
+                    Latest commit
+                    <ExternalLink href={commitUrl(group.shared.commit)}
+                        >{group.shared.commit.slice(0, 7)}</ExternalLink
+                    >
+                    {group.shared.subject} · {group.shared.date.slice(0, 10)}
+                </p>
+            {/if}
+
             <p class="muted note">
-                Every number on this page was measured on my Dell Inspiron 15 Laptop, pinned to a
-                single core using `taskset` and ran with the performance governor.
+                The chart shows how the latest commit scales with board size. Next to it, the table
+                lists the latest runtime of each board against the runtimes for the previous commit.
             </p>
 
-            <MachineInfo />
-        </section>
+            <div class="panel">
+                <figure class="scaling">
+                    <figcaption>Runtime by board size</figcaption>
+                    <ScalingChart entries={group.entries} />
+                </figure>
 
-        <footer class="muted">
-            Updated {dataset.generated_at.slice(0, 10)}.
-            <a href="https://github.com/chinzhening/squaredle-solver" rel="noreferrer">Solver</a>
-            ·
-            <a href="https://github.com/chinzhening/squaredle-perf" rel="noreferrer">Source</a>
-        </footer>
-    {/if}
-</main>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>board</th>
+                            <th class="num">latest ({group.entries[0]?.series.unit})</th>
+                            <th class="num">vs prev</th>
+                            <th class="num">noise</th>
+                            {#if !group.shared}
+                                <th>commit</th>
+                            {/if}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {#each group.entries as entry (entry.key)}
+                            <tr>
+                                <td>{entry.board}</td>
+                                <td class="num">{ms(entry.latest.value)}</td>
+                                <td class="num">
+                                    {entry.previous
+                                        ? percent(
+                                              entry.latest.value / entry.previous.value - 1,
+                                              true
+                                          )
+                                        : '–'}
+                                </td>
+                                <td class="num">
+                                    {noise(entry.latest)}
+                                </td>
+                                {#if !group.shared}
+                                    <td>
+                                        <ExternalLink href={commitUrl(entry.latest.commit)}
+                                            >{entry.latest.commit.slice(0, 7)}</ExternalLink
+                                        >
+                                    </td>
+                                {/if}
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="muted note">
+                noise is the variance in repeated measurements of the benchmark in the same commit.
+            </p>
+
+            <div class="charts">
+                {#each group.entries as entry (entry.key)}
+                    <figure>
+                        <figcaption>{entry.board}</figcaption>
+                        <Chart series={entry.series} />
+                    </figure>
+                {/each}
+            </div>
+
+            <p class="muted note">runtimes for each board over the past few commits.</p>
+        </section>
+    {/each}
+
+    <section>
+        <h2>Machine</h2>
+        <p class="muted note">
+            Every number on this page was measured on my Dell Inspiron 15 Laptop, pinned to a single
+            core using `taskset` and ran with the performance governor.
+        </p>
+
+        <MachineInfo />
+    </section>
+{/if}
 
 <style>
-    main {
-        max-width: 64rem;
-        margin: 0 auto;
-        padding: 1.5rem;
-    }
-    header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding-bottom: 1rem;
-        border-bottom: 1px solid var(--border);
-    }
-    h1 {
-        font-family: ui-monospace, monospace;
-        font-size: 1rem;
-        font-weight: 500;
-    }
     h2 {
         margin: 2rem 0 0.75rem;
         font-family: ui-monospace, monospace;
@@ -246,10 +212,6 @@
     figcaption {
         margin-bottom: 0.25rem;
         font-family: ui-monospace, monospace;
-        font-size: 0.8rem;
-    }
-    footer {
-        margin-top: 3rem;
         font-size: 0.8rem;
     }
 </style>

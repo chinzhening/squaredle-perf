@@ -55,3 +55,33 @@ body {
 	--link: #a9c5dd;
 	--series: #dda6a0;
 }
+
+:root {
+	--solver-sparse: #a9c5dd;
+	--solver-flat: #a9c8a8;
+	--solver-pointer: #e3b795;
+	--solver-linear: #c1acd5;
+}
+
+@media (prefers-color-scheme: light) {
+	:root {
+		--solver-sparse: #456c91;
+		--solver-flat: #4d754f;
+		--solver-pointer: #a5683e;
+		--solver-linear: #77568f;
+	}
+}
+
+:root[color-scheme='light'] {
+	--solver-sparse: #456c91;
+	--solver-flat: #4d754f;
+	--solver-pointer: #a5683e;
+	--solver-linear: #77568f;
+}
+
+:root[color-scheme='dark'] {
+	--solver-sparse: #a9c5dd;
+	--solver-flat: #a9c8a8;
+	--solver-pointer: #e3b795;
+	--solver-linear: #c1acd5;
+}

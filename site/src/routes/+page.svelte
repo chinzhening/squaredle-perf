@@ -1,6 +1,7 @@
 <script lang="ts">
     import Chart from '#lib/Chart.svelte';
     import ExternalLink from '#lib/ExternalLink.svelte';
+    import MachineInfo from '#lib/MachineInfo.svelte';
     import ScalingChart from '#lib/ScalingChart.svelte';
     import ThemeToggle from '#lib/ThemeToggle.svelte';
     import { commitUrl, groupSeries, type Point } from '#lib/data.ts';
@@ -35,6 +36,8 @@
             Solver benchmark history, one point per commit. Lower is faster. Measured on
             {dataset.machine.cpu}.
         </p>
+
+        <MachineInfo />
 
         {#each groups as group (group.name)}
             <section>

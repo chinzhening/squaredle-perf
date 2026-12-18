@@ -9,13 +9,22 @@
         board: string;
         size: number;
         value: number;
+        lo: number;
+        hi: number;
+        half: number;
     }
 
     let {
         rows,
         solvers,
+        spreads,
         relative = false
-    }: { rows: SolveRow[]; solvers: Solver[]; relative?: boolean } = $props();
+    }: {
+        rows: SolveRow[];
+        solvers: Solver[];
+        spreads: Record<string, Partial<Record<Solver, number>>>;
+        relative?: boolean;
+    } = $props();
     let width = $state(0);
 
     const draw: Attachment<HTMLDivElement> = (host) => {
@@ -26,7 +35,20 @@
                     const raw = row.values[solver];
                     const base = row.values.sparse;
                     const value = relative ? (raw && base ? raw / base : NaN) : (raw ?? NaN);
-                    return { solver, board: row.board, size: row.size, value };
+                    // The spread is the range of the runs over their median, so the bar on
+                    // hover is half of it either side. A ratio carries the spread of both sides.
+                    const own = spreads[row.board]?.[solver] ?? 0;
+                    const other = relative ? (spreads[row.board]?.sparse ?? 0) : 0;
+                    const half = Math.min((own + other) / 2, 0.9);
+                    return {
+                        solver,
+                        board: row.board,
+                        size: row.size,
+                        value,
+                        lo: value * (1 - half),
+                        hi: value * (1 + half),
+                        half
+                    };
                 })
             )
             .filter((dot) => Number.isFinite(dot.size) && Number.isFinite(dot.value));
@@ -42,9 +64,10 @@
             Math.max(1.1, Math.max(...values) + 0.02)
         ];
 
-        const marks = solvers.flatMap((solver) => {
+        const marks = solvers.flatMap((solver, index) => {
             const own = dots.filter((dot) => dot.solver === solver);
             const colour = `var(--solver-${solver})`;
+            const shift = (index - (solvers.length - 1) / 2) * 5;
             const end = own.filter((dot) => dot.size === last);
             const mean = end.reduce((sum, dot) => sum + dot.value, 0) / Math.max(end.length, 1);
             return [
@@ -52,16 +75,23 @@
                     own,
                     Plot.groupX(
                         { y: 'mean' },
-                        { x: 'size', y: 'value', stroke: colour, strokeWidth: 1.5 }
+                        { x: 'size', y: 'value', stroke: colour, strokeWidth: 1.5, dx: shift }
                     )
                 ),
-                Plot.dot(own, { x: 'size', y: 'value', r: 3, fill: colour, stroke: colour }),
+                Plot.dot(own, {
+                    x: 'size',
+                    y: 'value',
+                    r: 3,
+                    fill: colour,
+                    stroke: colour,
+                    dx: shift
+                }),
                 Plot.text(end.length ? [{ size: last, value: mean, solver }] : [], {
                     x: 'size',
                     y: 'value',
                     text: 'solver',
                     fill: colour,
-                    dx: 8,
+                    dx: 10 + shift,
                     textAnchor: 'start'
                 })
             ];
@@ -105,6 +135,19 @@
             marks: [
                 ...baseline,
                 ...marks,
+                // The spread of the point under the cursor, drawn only on hover.
+                Plot.ruleX(
+                    dots,
+                    Plot.pointer({
+                        px: 'size',
+                        py: 'value',
+                        x: 'size',
+                        y1: 'lo',
+                        y2: 'hi',
+                        stroke: 'var(--text-2)',
+                        strokeWidth: 1.5
+                    })
+                ),
                 Plot.tip(
                     dots,
                     Plot.pointer({
@@ -113,10 +156,12 @@
                         fill: 'var(--surface-1)',
                         lineWidth: 16,
                         stroke: 'var(--text-4)',
-                        title: (dot: Dot) =>
-                            relative
-                                ? `${dot.solver} · ${dot.board}\n${dot.value.toFixed(3)}× sparse`
-                                : `${dot.solver} · ${dot.board}\n${time(dot.value)} ms`
+                        title: (dot: Dot) => {
+                            const range = dot.half > 0 ? ` ±${(dot.half * 100).toFixed(0)}%` : '';
+                            return relative
+                                ? `${dot.solver} · ${dot.board}\n${dot.value.toFixed(3)}× sparse${range}`
+                                : `${dot.solver} · ${dot.board}\n${time(dot.value)} ms${range}`;
+                        }
                     })
                 )
             ]

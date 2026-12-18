@@ -4,6 +4,7 @@
     import {
         SOLVERS,
         commitUrl,
+        commitSampling,
         compareCommit,
         featuredBoards,
         spreadAt,
@@ -19,6 +20,7 @@
     let { data }: { data: PageData } = $props();
     const dataset = $derived(data.dataset);
     const at = $derived(dataset ? compareCommit(dataset) : undefined);
+    const sampling = $derived(dataset && at ? commitSampling(dataset, at.commit) : undefined);
     const solves = $derived(dataset && at ? solveRows(dataset, at.commit) : []);
     const tries = $derived(dataset && at ? trieRows(dataset, at.commit) : []);
     const featured = $derived(dataset ? featuredBoards(dataset) : new Set<string>());
@@ -76,6 +78,7 @@
         Measured at commit
         <ExternalLink href={commitUrl(at.commit)}>{at.commit.slice(0, 7)}</ExternalLink>
         {at.subject} · {at.date.slice(0, 10)}
+        {#if sampling}<br />{sampling}{/if}
     </p>
 
     <section>
@@ -90,11 +93,16 @@
         <div class="panel">
             <div class="charts">
                 <figure>
-                    <figcaption>Sparse and linear</figcaption>
+                    <figcaption>
+                        <span class="sparse">Sparse</span> and <span class="linear">linear</span>
+                    </figcaption>
                     <ComparisonChart rows={charted} solvers={againstLinear} {spreads} />
                 </figure>
                 <figure>
-                    <figcaption>Flat and pointer against sparse</figcaption>
+                    <figcaption>
+                        <span class="flat">Flat</span> and <span class="pointer">pointer</span>
+                        against <span class="sparse">sparse</span>
+                    </figcaption>
                     <ComparisonChart rows={charted} solvers={againstSparse} {spreads} relative />
                 </figure>
             </div>
@@ -293,5 +301,17 @@
     .best {
         font-weight: 600;
         color: var(--text-1);
+    }
+    .sparse {
+        color: var(--solver-sparse);
+    }
+    .flat {
+        color: var(--solver-flat);
+    }
+    .pointer {
+        color: var(--solver-pointer);
+    }
+    .linear {
+        color: var(--solver-linear);
     }
 </style>

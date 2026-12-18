@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from pymongo.database import Database
 
@@ -59,7 +60,9 @@ def _counters(rows: list[Doc], commits: dict[str, Doc]) -> Doc:
     }
 
 
-def _series(rows: list[Doc], commits: dict[str, Doc]) -> Doc | None:
+def _series(
+    rows: list[Doc], commits: dict[str, Doc], runs: dict[Any, Doc]
+) -> Doc | None:
     """One key's points, oldest commit first, all measured the same way."""
     timed = [r for r in rows if r["metric"] == "time"]
     if not timed:
@@ -97,6 +100,8 @@ def _series(rows: list[Doc], commits: dict[str, Doc]) -> Doc | None:
                 "value": r["value"],
                 "cv": noise.get(r["commit"]),
                 "spread": spread.get(r["commit"]),
+                "runs": runs.get(r.get("run"), {}).get("runs"),
+                "repetitions": runs.get(r.get("run"), {}).get("repetitions"),
             }
             for r in timed
         ],
@@ -105,13 +110,14 @@ def _series(rows: list[Doc], commits: dict[str, Doc]) -> Doc | None:
 
 def build_series(db: Database[Doc], machine: Doc) -> Doc:
     commits = {c["_id"]: c for c in db["commits"].find({})}
+    runs = {r["_id"]: r for r in db["runs"].find({"machine": machine["_id"]})}
     by_key: dict[str, list[Doc]] = {}
     for row in db["results"].find({"machine": machine["_id"]}):
         by_key.setdefault(row["key"], []).append(row)
     series: Doc = {}
     counters: Doc = {}
     for key in sorted(by_key):
-        one = _series(by_key[key], commits)
+        one = _series(by_key[key], commits, runs)
         if one is not None:
             series[key] = one
         found = _counters(by_key[key], commits)

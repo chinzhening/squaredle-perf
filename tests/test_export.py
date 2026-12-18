@@ -236,3 +236,24 @@ def test_a_key_without_a_board_is_charted_too(seeded: Database[Doc]) -> None:
     assert series["board"] is None
     assert series["board_hash"] is None
     assert [p["value"] for p in series["points"]] == [7.0]
+
+
+def test_points_say_how_many_runs_they_come_from(seeded: Database[Doc]) -> None:
+    run = ObjectId()
+    seeded["runs"].insert_one(
+        {
+            "_id": run,
+            "commit": A,
+            "machine": "laptop",
+            "started_at": datetime(2026, 1, 1, tzinfo=UTC),
+            "harness_version": 1,
+            "runs": 5,
+            "repetitions": 10,
+        }
+    )
+    add_result(seeded, A, 1.0)
+    add_result(seeded, B, 2.0)
+    seeded["results"].update_many({"commit": A}, {"$set": {"run": run}})
+    first, second = points(seeded)
+    assert (first["runs"], first["repetitions"]) == (5, 10)
+    assert (second["runs"], second["repetitions"]) == (None, None)

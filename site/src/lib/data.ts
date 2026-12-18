@@ -5,6 +5,8 @@ export interface Point {
     value: number;
     cv: number | null;
     spread: number | null;
+    runs?: number | null;
+    repetitions?: number | null;
 }
 
 export interface Series {
@@ -188,4 +190,17 @@ export function spreadAt(dataset: Dataset, key: string, commit: string): number 
     return (
         dataset.series[key]?.points.find((point) => point.commit === commit)?.spread ?? undefined
     );
+}
+
+/** How the solve numbers at a commit were sampled, in words. */
+export function commitSampling(dataset: Dataset, commit: string): string | undefined {
+    for (const series of Object.values(dataset.series)) {
+        if (series.what !== 'solve') continue;
+        const point = series.points.find((p) => p.commit === commit);
+        if (!point?.runs) continue;
+        const runs = point.runs === 1 ? '1 run' : `${point.runs} runs`;
+        const each = point.repetitions ? `, ${point.repetitions} repetitions each` : '';
+        return `Each point is the median of ${runs}${each}.`;
+    }
+    return undefined;
 }

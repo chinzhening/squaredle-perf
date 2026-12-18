@@ -1,6 +1,6 @@
 UV := uv run
 
-.PHONY: lint format test migrate bench ingest series
+.PHONY: lint format test migrate bench ingest series publish
 lint:
 	$(UV) ruff check .
 	$(UV) ruff format --check .
@@ -24,3 +24,8 @@ ingest:
 
 series:
 	$(UV) squaredle-perf export $(ARGS)
+
+publish:
+	$(UV) squaredle-perf export
+	pnpm -C site run build
+	pnpm -C site exec wrangler pages deploy build --project-name squaredle-perf --branch main --commit-dirty=true

@@ -109,10 +109,36 @@ def test_a_key_without_a_board_has_no_board_fields() -> None:
     assert not {"solver", "board", "board_hash"} & set(doc)
 
 
-def test_footprint_rows_are_not_stored() -> None:
-    rows = [row("footprint/flat", "median", 1.0, label=""), *sparse_rows()]
-    keys = {d["key"] for d in build_documents(envelope(rows)).results}
-    assert keys == {"load_and_solve/sparse/express-3x3-a"}
+def counter_row(key: str, aggregate: str = "median", **counters: float) -> Doc:
+    return {**row(key, aggregate, 1.0, label=""), **counters}
+
+
+def test_footprint_stores_its_counters_and_no_time() -> None:
+    rows = [
+        counter_row("footprint/flat", nodes=1000.0, serialized_mib=2.5),
+        counter_row("footprint/flat", "cv", nodes=0.0, serialized_mib=0.0),
+        *sparse_rows(),
+    ]
+    docs = build_documents(envelope(rows)).results
+    footprint = {d["metric"]: d for d in docs if d["key"] == "footprint/flat"}
+    assert set(footprint) == {"nodes", "serialized_mib"}
+    assert footprint["nodes"]["value"] == 1000.0
+    assert footprint["nodes"]["unit"] == "nodes"
+    assert footprint["serialized_mib"]["unit"] == "MiB"
+
+
+def test_bytes_are_kept_beside_the_time() -> None:
+    raw = counter_row("serialize/sparse", bytes=4096.0)
+    metrics = {d["metric"]: d for d in build_documents(envelope([raw])).results}
+    assert set(metrics) == {"time", "bytes"}
+    assert metrics["bytes"]["value"] == 4096.0
+    assert metrics["bytes"]["unit"] == "bytes"
+
+
+def test_board_counters_are_not_stored() -> None:
+    raw = {**sparse_rows()[1], "size": 3.0, "blanks": 0.0, "cells": 9.0, "words": 40.0}
+    metrics = {d["metric"] for d in build_documents(envelope([raw])).results}
+    assert metrics == {"time"}
 
 
 def test_rows_that_are_not_aggregates_are_rejected() -> None:

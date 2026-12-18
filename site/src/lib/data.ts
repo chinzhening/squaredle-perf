@@ -9,11 +9,11 @@ export interface Point {
 
 export interface Series {
     what: string;
-    solver: string;
-    board: string;
+    solver: string | null;
+    board: string | null;
     unit: string;
     harness_version: number;
-    board_hash: string;
+    board_hash: string | null;
     points: Point[];
 }
 
@@ -22,6 +22,14 @@ export interface Dataset {
     generated_at: string;
     machine: { id: string; cpu: string; cores: number; kernel: string };
     series: Record<string, Series>;
+    /** The latest value of each counter, by benchmark key and then counter name. */
+    counters?: Record<string, Record<string, Counter>>;
+}
+
+export interface Counter {
+    unit: string;
+    value: number;
+    commit: string;
 }
 
 export const FORMAT = 1;
@@ -34,6 +42,7 @@ export function commitUrl(sha: string): string {
 
 export interface Entry {
     key: string;
+    board: string;
     series: Series;
     latest: Point;
     previous: Point | undefined;
@@ -52,17 +61,18 @@ export function boardSize(board: string): number {
 }
 
 function bySize(a: Entry, b: Entry): number {
-    return boardSize(a.series.board) - boardSize(b.series.board) || a.key.localeCompare(b.key);
+    return boardSize(a.board) - boardSize(b.board) || a.key.localeCompare(b.key);
 }
 
-export function groupSeries(dataset: Dataset): Group[] {
+/** The benchmarks of one kind that run on a board, grouped by solver. */
+export function groupSeries(dataset: Dataset, what: string): Group[] {
     const groups = new Map<string, Entry[]>();
     for (const [key, series] of Object.entries(dataset.series)) {
         const latest = series.points.at(-1);
-        if (!latest) continue;
+        if (!latest || series.what !== what || series.board === null) continue;
         const name = `${series.what} · ${series.solver}`;
         const entries = groups.get(name) ?? [];
-        entries.push({ key, series, latest, previous: series.points.at(-2) });
+        entries.push({ key, board: series.board, series, latest, previous: series.points.at(-2) });
         groups.set(name, entries);
     }
     return [...groups].map(([name, entries]) => {

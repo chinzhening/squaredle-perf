@@ -10,7 +10,7 @@
 
     let { data }: { data: PageData } = $props();
     const dataset = $derived(data.dataset);
-    const groups = $derived(dataset ? groupSeries(dataset) : []);
+    const groups = $derived(dataset ? groupSeries(dataset, 'load_and_solve') : []);
 
     function noise(point: Point): string {
         const value = point.spread ?? point.cv;
@@ -79,7 +79,7 @@
                         <tbody>
                             {#each group.entries as entry (entry.key)}
                                 <tr>
-                                    <td>{entry.series.board}</td>
+                                    <td>{entry.board}</td>
                                     <td class="num">{ms(entry.latest.value)}</td>
                                     <td class="num">
                                         {entry.previous
@@ -113,7 +113,7 @@
                 <div class="charts">
                     {#each group.entries as entry (entry.key)}
                         <figure>
-                            <figcaption>{entry.series.board}</figcaption>
+                            <figcaption>{entry.board}</figcaption>
                             <Chart series={entry.series} />
                         </figure>
                     {/each}

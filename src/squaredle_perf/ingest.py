@@ -2,7 +2,8 @@
 
 Times are stored in milliseconds whatever unit each benchmark registered. Only
 the median is kept as the time. The coefficient of variation is kept beside it
-as its own metric, so a noisy point can be told from a quiet one.
+as its own metric, so a noisy point can be told from a quiet one. The size
+counters (bytes, nodes, serialized MiB) are kept as metrics of their own.
 """
 
 import json
@@ -21,6 +22,10 @@ from squaredle_perf.store import Doc
 TO_MS = {"ns": 1e-6, "us": 1e-3, "ms": 1.0, "s": 1000.0}
 # Their time is meaningless: they report counters only.
 TIMELESS = {"footprint"}
+# The counters worth keeping, with their units. The board counters (size,
+# blanks, cells) describe the input, and words and transitions are work done,
+# not memory used.
+COUNTERS = {"bytes": "bytes", "nodes": "nodes", "serialized_mib": "MiB"}
 BOARD_LABEL = re.compile(r"board=([0-9a-f]+)")
 # The same fields as the unique index on results.
 IDENTITY = ("key", "metric", "harness_version", "board_hash", "commit", "machine")
@@ -57,41 +62,44 @@ def _utc(text: str) -> datetime:
     return moment.replace(microsecond=moment.microsecond // 1000 * 1000)
 
 
-def _result(row: Doc, base: Doc) -> Doc | None:
-    """The result document for one benchmark row, or None when it is not stored."""
+def _results(row: Doc, base: Doc) -> list[Doc]:
+    """The result documents for one benchmark row: its time, then its counters."""
     aggregate = row.get("aggregate_name")
     if aggregate is None:
         raise IngestError(f"{row['name']} is not an aggregate; run with repetitions")
     if aggregate not in ("median", "cv"):
-        return None
+        return []
     key: str = row["run_name"]
     parts = key.split("/")
-    if parts[0] in TIMELESS:
-        return None
-    if aggregate == "median":
-        factor = TO_MS.get(row["time_unit"])
-        if factor is None:
-            raise IngestError(f"{key} has an unknown time unit {row['time_unit']!r}")
-        metric, unit, value = "time", "ms", row["real_time"] * factor
-    else:
-        # A ratio, though the row still carries the benchmark's time unit.
-        metric, unit, value = "time_cv", "ratio", row["real_time"]
-    doc: Doc = {
-        **base,
-        "key": key,
-        "what": parts[0],
-        "metric": metric,
-        "unit": unit,
-        "value": float(value),
-    }
+    shared: Doc = {**base, "key": key, "what": parts[0]}
     if len(parts) > 1:
-        doc["solver"] = parts[1]
+        shared["solver"] = parts[1]
     if len(parts) > 2:
-        doc["board"] = parts[2]
+        shared["board"] = parts[2]
     label = BOARD_LABEL.fullmatch(row.get("label", ""))
     if label:
-        doc["board_hash"] = label.group(1)
-    return doc
+        shared["board_hash"] = label.group(1)
+
+    docs: list[Doc] = []
+    if parts[0] not in TIMELESS:
+        if aggregate == "median":
+            factor = TO_MS.get(row["time_unit"])
+            if factor is None:
+                raise IngestError(
+                    f"{key} has an unknown time unit {row['time_unit']!r}"
+                )
+            metric, unit, value = "time", "ms", row["real_time"] * factor
+        else:
+            # A ratio, though the row still carries the benchmark's time unit.
+            metric, unit, value = "time_cv", "ratio", row["real_time"]
+        docs.append({**shared, "metric": metric, "unit": unit, "value": float(value)})
+    if aggregate == "median":
+        for name, unit in COUNTERS.items():
+            if name in row:
+                docs.append(
+                    {**shared, "metric": name, "unit": unit, "value": float(row[name])}
+                )
+    return docs
 
 
 def _combine(per_run: list[list[Doc]]) -> list[Doc]:
@@ -140,11 +148,7 @@ def build_documents(envelope: Doc) -> Documents:
         }
         results = _combine(
             [
-                [
-                    doc
-                    for row in benchmark["benchmarks"]
-                    if (doc := _result(row, base)) is not None
-                ]
+                [doc for row in benchmark["benchmarks"] for doc in _results(row, base)]
                 for benchmark in benchmarks
             ]
         )

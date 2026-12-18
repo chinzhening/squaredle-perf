@@ -162,3 +162,77 @@ def test_spread_is_attached_when_there_is_some(seeded: Database[Doc]) -> None:
     add_result(seeded, A, 0.04, metric="time_spread")
     add_result(seeded, B, 2.0)
     assert [p["spread"] for p in points(seeded)] == [0.04, None]
+
+
+def add_counter(
+    db: Database[Doc],
+    sha: str,
+    value: float,
+    *,
+    metric: str = "nodes",
+    unit: str = "nodes",
+    harness: int = 1,
+) -> None:
+    db["results"].insert_one(
+        {
+            "key": "footprint/flat",
+            "what": "footprint",
+            "solver": "flat",
+            "metric": metric,
+            "unit": unit,
+            "value": value,
+            "harness_version": harness,
+            "commit": sha,
+            "machine": "laptop",
+            "run": ObjectId(),
+        }
+    )
+
+
+def test_counters_are_exported_as_their_latest_value(seeded: Database[Doc]) -> None:
+    add_counter(seeded, A, 1000.0)
+    add_counter(seeded, B, 2000.0)
+    add_counter(seeded, B, 2.5, metric="serialized_mib", unit="MiB")
+    data = build_series(seeded, pick_machine(seeded, "laptop"))
+    assert data["series"] == {}
+    assert data["counters"]["footprint/flat"] == {
+        "nodes": {"unit": "nodes", "value": 2000.0, "commit": B},
+        "serialized_mib": {"unit": "MiB", "value": 2.5, "commit": B},
+    }
+
+
+def test_a_newer_harness_wins_over_a_newer_commit(seeded: Database[Doc]) -> None:
+    add_counter(seeded, A, 1000.0, harness=2)
+    add_counter(seeded, B, 9999.0, harness=1)
+    data = build_series(seeded, pick_machine(seeded, "laptop"))
+    assert data["counters"]["footprint/flat"]["nodes"]["value"] == 1000.0
+
+
+def test_time_metrics_are_not_counters(seeded: Database[Doc]) -> None:
+    add_result(seeded, A, 1.0)
+    add_result(seeded, A, 0.05, metric="time_cv")
+    assert build_series(seeded, pick_machine(seeded, "laptop"))["counters"] == {}
+
+
+def test_a_key_without_a_board_is_charted_too(seeded: Database[Doc]) -> None:
+    seeded["results"].insert_one(
+        {
+            "key": "build/flat",
+            "what": "build",
+            "solver": "flat",
+            "metric": "time",
+            "unit": "ms",
+            "value": 7.0,
+            "harness_version": 1,
+            "commit": A,
+            "machine": "laptop",
+            "run": ObjectId(),
+        }
+    )
+    series = build_series(seeded, pick_machine(seeded, "laptop"))["series"][
+        "build/flat"
+    ]
+    assert series["solver"] == "flat"
+    assert series["board"] is None
+    assert series["board_hash"] is None
+    assert [p["value"] for p in series["points"]] == [7.0]

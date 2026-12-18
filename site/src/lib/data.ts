@@ -182,3 +182,10 @@ export function solveSpreads(
     }
     return spreads;
 }
+
+/** The run-to-run spread of one benchmark at one commit, when it was run more than once. */
+export function spreadAt(dataset: Dataset, key: string, commit: string): number | undefined {
+    return (
+        dataset.series[key]?.points.find((point) => point.commit === commit)?.spread ?? undefined
+    );
+}

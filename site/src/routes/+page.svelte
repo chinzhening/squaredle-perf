@@ -56,7 +56,7 @@
                             <tr>
                                 <th>board</th>
                                 <th class="num">latest ({group.entries[0]?.series.unit})</th>
-                                <th class="num">vs previous</th>
+                                <th class="num">vs prev</th>
                                 <th class="num">noise</th>
                                 {#if !group.shared}
                                     <th>commit</th>
@@ -145,8 +145,8 @@
         font-size: 0.85rem;
     }
     .panel {
-        max-width: 44rem;
-        margin-inline: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 32rem) minmax(0, 1fr);
         border: 1px solid var(--border);
         border-radius: 0.25rem;
     }
@@ -163,9 +163,19 @@
         padding-right: 1.5rem;
     }
     .panel table {
-        border-top: 1px solid var(--border);
-        border-radius: 0 0 0.2rem 0.2rem;
+        border-left: 1px solid var(--border);
+        border-radius: 0 0.2rem 0.2rem 0;
         background: var(--surface-1);
+    }
+    @media (max-width: 48rem) {
+        .panel {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .panel table {
+            border-left: none;
+            border-top: 1px solid var(--border);
+            border-radius: 0 0 0.2rem 0.2rem;
+        }
     }
     .panel tbody tr:last-child td {
         border-bottom: none;

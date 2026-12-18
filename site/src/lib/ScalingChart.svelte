@@ -35,10 +35,10 @@
                 overflow: 'visible'
             },
             x: {
-                label: null,
+                label: 'board_size',
                 domain: [Math.min(...sizes) - 0.4, Math.max(...sizes) + 0.4],
                 ticks: sizes,
-                tickFormat: (n: number) => `${n}×${n}`
+                tickFormat: (n: number) => `${n}`
             },
             y: { label: unit, grid: true, nice: true, zero: true },
             marks: [

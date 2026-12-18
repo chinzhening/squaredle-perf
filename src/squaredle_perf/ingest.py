@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from statistics import median
 
 from pymongo import ReplaceOne
 from pymongo.database import Database
@@ -23,6 +24,7 @@ TIMELESS = {"footprint"}
 BOARD_LABEL = re.compile(r"board=([0-9a-f]+)")
 # The same fields as the unique index on results.
 IDENTITY = ("key", "metric", "harness_version", "board_hash", "commit", "machine")
+SUPPORTED_FORMATS = (1, ENVELOPE_FORMAT)
 
 
 class IngestError(Exception):
@@ -92,15 +94,43 @@ def _result(row: Doc, base: Doc) -> Doc | None:
     return doc
 
 
+def _combine(per_run: list[list[Doc]]) -> list[Doc]:
+    """One document per key and metric: the median across runs.
+
+    With several runs, time also gets a spread: the range of the run medians as
+    a fraction of their median. It is the run-to-run wobble that the coefficient
+    of variation inside one run cannot see.
+    """
+    grouped: dict[tuple[str, str], list[Doc]] = {}
+    for docs in per_run:
+        for doc in docs:
+            grouped.setdefault((doc["key"], doc["metric"]), []).append(doc)
+    combined: list[Doc] = []
+    for group in grouped.values():
+        values = [float(doc["value"]) for doc in group]
+        middle = median(values)
+        combined.append({**group[0], "value": middle})
+        if group[0]["metric"] == "time" and len(values) > 1 and middle > 0:
+            combined.append(
+                {
+                    **group[0],
+                    "metric": "time_spread",
+                    "unit": "ratio",
+                    "value": (max(values) - min(values)) / middle,
+                }
+            )
+    return combined
+
+
 def build_documents(envelope: Doc) -> Documents:
     """Everything one bench file says, as documents. Touches no database."""
-    if envelope.get("format") != ENVELOPE_FORMAT:
+    if envelope.get("format") not in SUPPORTED_FORMATS:
         raise IngestError(f"unsupported file format {envelope.get('format')!r}")
     try:
         commit = envelope["commit"]
         machine = envelope["machine"]
         run = envelope["run"]
-        benchmark = envelope["benchmark"]
+        benchmarks = envelope.get("benchmarks") or [envelope["benchmark"]]
         sha: str = commit["sha"]
         harness_version = int(run["harness_version"])
         base: Doc = {
@@ -108,11 +138,16 @@ def build_documents(envelope: Doc) -> Documents:
             "commit": sha,
             "machine": machine["id"],
         }
-        results = [
-            doc
-            for row in benchmark["benchmarks"]
-            if (doc := _result(row, base)) is not None
-        ]
+        results = _combine(
+            [
+                [
+                    doc
+                    for row in benchmark["benchmarks"]
+                    if (doc := _result(row, base)) is not None
+                ]
+                for benchmark in benchmarks
+            ]
+        )
         return Documents(
             commit={
                 "_id": sha,
@@ -131,9 +166,11 @@ def build_documents(envelope: Doc) -> Documents:
                 "started_at": _utc(run["started_at"]),
                 "finished_at": _utc(run["finished_at"]),
                 "harness_version": harness_version,
-                "wordlist_hash": benchmark["context"]["wordlist_hash"],
+                "wordlist_hash": benchmarks[0]["context"]["wordlist_hash"],
                 "pinned_cpu": run["pinned_cpu"],
                 "repetitions": run["repetitions"],
+                "runs": len(benchmarks),
+                "environment": run.get("environment", {}),
                 "filter": run["filter"],
                 "command": run["command"],
             },

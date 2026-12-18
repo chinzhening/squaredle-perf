@@ -33,6 +33,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--rev", default="HEAD", help="commit, branch or tag in the solver repo"
     )
     bench.add_argument("--repetitions", type=repetitions, default=5)
+    bench.add_argument(
+        "--runs", type=int, default=5, help="times to run the suite; the median is kept"
+    )
     bench.add_argument("--filter", help="Google Benchmark filter, anchored with ^")
     pinning = bench.add_mutually_exclusive_group()
     pinning.add_argument("--cpu", type=int, help="pin to this CPU (default BENCH_CPU)")
@@ -70,6 +73,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 rev=args.rev,
                 wordlist_dir=config.wordlist_dir(),
                 repetitions=args.repetitions,
+                runs=args.runs,
                 filter=args.filter,
                 cpu=cpu,
                 out=args.out,

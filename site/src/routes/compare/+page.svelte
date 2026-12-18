@@ -6,6 +6,7 @@
         commitUrl,
         compareCommit,
         featuredBoards,
+        spreadAt,
         solveSpreads,
         solveRows,
         trieRows,
@@ -29,14 +30,24 @@
     const againstLinear: Solver[] = ['sparse', 'linear'];
     const againstSparse: Solver[] = ['flat', 'pointer'];
 
-    /** The solver that beats the runner-up by more than 5%. A closer finish is a tie. */
+    /** Run-to-run spread of a solve time, with a 5% floor for runs that have none. */
+    function noise(board: string, solver: Solver): number {
+        const spread =
+            dataset && at ? spreadAt(dataset, `solve/${solver}/${board}`, at.commit) : undefined;
+        return Math.max(spread ?? 0, 0.05);
+    }
+
+    /** The solver that is clearly fastest, ahead of the runner-up by more than their noise. */
     function winner(row: SolveRow): Solver | undefined {
         const ranked = SOLVERS.flatMap((solver) => {
             const value = row.values[solver];
             return value === undefined ? [] : [{ solver, value }];
         }).sort((a, b) => a.value - b.value);
         const [first, second] = ranked;
-        return first && second && first.value < second.value * 0.95 ? first.solver : undefined;
+        if (!first || !second) return undefined;
+        const gap = second.value / first.value - 1;
+        const slack = noise(row.board, first.solver) + noise(row.board, second.solver);
+        return gap > slack ? first.solver : undefined;
     }
 
     function lowest<T>(rows: T[], pick: (row: T) => number | undefined): number {

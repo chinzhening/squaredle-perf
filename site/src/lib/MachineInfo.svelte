@@ -13,30 +13,20 @@
     ];
 </script>
 
-<details>
-    <summary>Machine details</summary>
-    <dl>
-        {#each rows as [label, value] (label)}
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-        {/each}
-    </dl>
-</details>
+<dl>
+    {#each rows as [label, value] (label)}
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+    {/each}
+</dl>
 
 <style>
-    details {
-        margin: 0 0 1rem;
-        font-size: 0.85rem;
-        color: var(--text-2);
-    }
-    summary {
-        cursor: pointer;
-    }
     dl {
         display: grid;
         grid-template-columns: max-content 1fr;
         gap: 0.15rem 1.5rem;
-        margin: 0.5rem 0 0;
+        margin: 0;
+        font-size: 0.85rem;
     }
     dt {
         color: var(--text-4);

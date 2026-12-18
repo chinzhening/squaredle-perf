@@ -33,11 +33,10 @@
         <p class="muted">No data yet. Run <code>make series</code> and build again.</p>
     {:else}
         <p class="muted">
-            Solver benchmark history, one point per commit. Lower is faster. Measured on
-            {dataset.machine.cpu}.
+            Squaredle Solver benchmark history. Measured on {dataset.machine.cpu}, with other
+            details provided at the bottom of the page. Benchmarks are ran by hand, so not every
+            commit is tracked.
         </p>
-
-        <MachineInfo />
 
         {#each groups as group (group.name)}
             <section>
@@ -52,6 +51,12 @@
                         {group.shared.subject} · {group.shared.date.slice(0, 10)}
                     </p>
                 {/if}
+
+                <p class="muted note">
+                    The chart shows how the latest commit scales with board size. Next to it, the
+                    table lists the latest runtime of each board against the runtimes for the
+                    previous commit.
+                </p>
 
                 <div class="panel">
                     <figure class="scaling">
@@ -100,6 +105,11 @@
                     </table>
                 </div>
 
+                <p class="muted note">
+                    noise is the variance in repeated measurements of the benchmark in the same
+                    commit.
+                </p>
+
                 <div class="charts">
                     {#each group.entries as entry (entry.key)}
                         <figure>
@@ -108,8 +118,20 @@
                         </figure>
                     {/each}
                 </div>
+
+                <p class="muted note">runtimes for each board over the past few commits.</p>
             </section>
         {/each}
+
+        <section>
+            <h2>Machine</h2>
+            <p class="muted note">
+                Every number on this page was measured on my Dell Inspiron 15 Laptop, pinned to a
+                single core using `taskset` and ran with the performance governor.
+            </p>
+
+            <MachineInfo />
+        </section>
 
         <footer class="muted">
             Updated {dataset.generated_at.slice(0, 10)}.
@@ -150,6 +172,11 @@
     }
     .latest {
         margin: 0 0 0.75rem;
+        font-size: 0.85rem;
+    }
+    .note {
+        max-width: 48rem;
+        margin: 0.75rem 0;
         font-size: 0.85rem;
     }
     .panel {

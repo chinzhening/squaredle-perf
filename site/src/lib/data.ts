@@ -166,3 +166,19 @@ export function featuredBoards(dataset: Dataset): Set<string> {
     }
     return boards;
 }
+
+/** The run-to-run spread of each solve time at one commit, by board and then solver. */
+export function solveSpreads(
+    dataset: Dataset,
+    commit: string
+): Record<string, Partial<Record<Solver, number>>> {
+    const spreads: Record<string, Partial<Record<Solver, number>>> = {};
+    for (const series of Object.values(dataset.series)) {
+        if (series.what !== 'solve' || series.board === null) continue;
+        const solver = SOLVERS.find((name) => name === series.solver);
+        const spread = series.points.find((point) => point.commit === commit)?.spread;
+        if (!solver || spread === null || spread === undefined) continue;
+        (spreads[series.board] ??= {})[solver] = spread;
+    }
+    return spreads;
+}

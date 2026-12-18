@@ -6,6 +6,7 @@
         commitUrl,
         compareCommit,
         featuredBoards,
+        solveSpreads,
         solveRows,
         trieRows,
         type SolveRow,
@@ -20,6 +21,7 @@
     const solves = $derived(dataset && at ? solveRows(dataset, at.commit) : []);
     const tries = $derived(dataset && at ? trieRows(dataset, at.commit) : []);
     const featured = $derived(dataset ? featuredBoards(dataset) : new Set<string>());
+    const spreads = $derived(dataset && at ? solveSpreads(dataset, at.commit) : {});
     const charted = $derived(
         featured.size > 0 ? solves.filter((row) => featured.has(row.board)) : solves
     );
@@ -78,11 +80,11 @@
             <div class="charts">
                 <figure>
                     <figcaption>Sparse and linear</figcaption>
-                    <ComparisonChart rows={charted} solvers={againstLinear} />
+                    <ComparisonChart rows={charted} solvers={againstLinear} {spreads} />
                 </figure>
                 <figure>
                     <figcaption>Flat and pointer against sparse</figcaption>
-                    <ComparisonChart rows={charted} solvers={againstSparse} relative />
+                    <ComparisonChart rows={charted} solvers={againstSparse} {spreads} relative />
                 </figure>
             </div>
 

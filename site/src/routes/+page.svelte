@@ -3,13 +3,18 @@
     import ExternalLink from '#lib/ExternalLink.svelte';
     import ScalingChart from '#lib/ScalingChart.svelte';
     import ThemeToggle from '#lib/ThemeToggle.svelte';
-    import { commitUrl, groupSeries } from '#lib/data.ts';
+    import { commitUrl, groupSeries, type Point } from '#lib/data.ts';
     import { ms, percent } from '#lib/format.ts';
     import type { PageData } from './$types';
 
     let { data }: { data: PageData } = $props();
     const dataset = $derived(data.dataset);
     const groups = $derived(dataset ? groupSeries(dataset) : []);
+
+    function noise(point: Point): string {
+        const value = point.spread ?? point.cv;
+        return value === null ? '–' : percent(value);
+    }
 </script>
 
 <svelte:head>
@@ -77,7 +82,7 @@
                                             : '–'}
                                     </td>
                                     <td class="num">
-                                        {entry.latest.cv === null ? '–' : percent(entry.latest.cv)}
+                                        {noise(entry.latest)}
                                     </td>
                                     {#if !group.shared}
                                         <td>

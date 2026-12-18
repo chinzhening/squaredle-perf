@@ -4,6 +4,7 @@ export interface Point {
     date: string;
     value: number;
     cv: number | null;
+    spread: number | null;
 }
 
 export interface Series {

@@ -56,7 +56,7 @@ def add_result(
             "solver": solver,
             "board": board,
             "metric": metric,
-            "unit": "ratio" if metric == "time_cv" else "ms",
+            "unit": "ms" if metric == "time" else "ratio",
             "value": value,
             "harness_version": harness,
             "board_hash": board_hash,
@@ -155,3 +155,10 @@ def test_export_writes_the_file(seeded: Database[Doc], tmp_path: Path) -> None:
     assert series["unit"] == "ms"
     assert series["points"][0]["date"] == "2026-01-01T00:00:00Z"
     assert series["points"][0]["subject"] == "commit 1"
+
+
+def test_spread_is_attached_when_there_is_some(seeded: Database[Doc]) -> None:
+    add_result(seeded, A, 1.0)
+    add_result(seeded, A, 0.04, metric="time_spread")
+    add_result(seeded, B, 2.0)
+    assert [p["spread"] for p in points(seeded)] == [0.04, None]

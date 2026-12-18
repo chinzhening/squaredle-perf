@@ -48,13 +48,18 @@ def _series(rows: list[Doc], commits: dict[str, Doc]) -> Doc | None:
     latest = timed[-1]
     board_hash = latest["board_hash"]
     timed = [r for r in timed if r["board_hash"] == board_hash]
-    noise = {
-        r["commit"]: r["value"]
-        for r in rows
-        if r["metric"] == "time_cv"
-        and r["harness_version"] == harness
-        and r["board_hash"] == board_hash
-    }
+
+    def by_commit(metric: str) -> dict[str, float]:
+        return {
+            r["commit"]: r["value"]
+            for r in rows
+            if r["metric"] == metric
+            and r["harness_version"] == harness
+            and r["board_hash"] == board_hash
+        }
+
+    noise = by_commit("time_cv")
+    spread = by_commit("time_spread")
     return {
         "what": latest["what"],
         "solver": latest["solver"],
@@ -69,6 +74,7 @@ def _series(rows: list[Doc], commits: dict[str, Doc]) -> Doc | None:
                 "date": _iso(commits[r["commit"]]["committed_at"]),
                 "value": r["value"],
                 "cv": noise.get(r["commit"]),
+                "spread": spread.get(r["commit"]),
             }
             for r in timed
         ],

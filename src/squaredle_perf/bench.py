@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 WORDLIST_FILES = ("NWL2023.txt", "long_words.txt")
-ENVELOPE_FORMAT = 1
+ENVELOPE_FORMAT = 2
 
 
 class BenchError(Exception):
@@ -193,8 +193,11 @@ def run_suite(
     filter: str | None,
     cpu: int | None,
     out: Path | None,
+    runs: int = 1,
 ) -> Path:
     """Build and run the suite at rev; write one JSON file and return its path."""
+    if runs < 1:
+        raise BenchError("runs must be at least 1")
     check_wordlists(wordlist_dir)
     commit = resolve_commit(repo, rev)
     checkout(repo, worktree, commit.sha)
@@ -208,17 +211,22 @@ def run_suite(
     }
     env["SQUAREDLE_WORDLIST_DIR"] = str(wordlist_dir)
 
+    benchmarks: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory() as scratch:
-        raw = Path(scratch) / "raw.json"
-        command = bench_command(
-            binary, raw, repetitions=repetitions, filter=filter, cpu=cpu
-        )
         started = datetime.now(UTC)
-        _run(command, env=env)
+        for number in range(runs):
+            raw = Path(scratch) / f"raw-{number}.json"
+            command = bench_command(
+                binary, raw, repetitions=repetitions, filter=filter, cpu=cpu
+            )
+            _run(command, env=env)
+            benchmarks.append(json.loads(raw.read_text()))
         finished = datetime.now(UTC)
-        benchmark: dict[str, Any] = json.loads(raw.read_text())
 
-    harness_version = require_harness(benchmark)
+    versions = {require_harness(benchmark) for benchmark in benchmarks}
+    if len(versions) != 1:
+        raise BenchError(f"the runs disagree on the harness: {sorted(versions)}")
+    harness_version = versions.pop()
     envelope = {
         "format": ENVELOPE_FORMAT,
         "commit": {
@@ -234,10 +242,11 @@ def run_suite(
             "pinned_cpu": cpu,
             "environment": environment(cpu),
             "repetitions": repetitions,
+            "runs": runs,
             "filter": filter,
             "command": command,
         },
-        "benchmark": benchmark,
+        "benchmarks": benchmarks,
     }
     target = out or Path("out") / f"bench-{commit.sha[:12]}.json"
     target.parent.mkdir(parents=True, exist_ok=True)

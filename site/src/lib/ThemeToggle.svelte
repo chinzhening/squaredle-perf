@@ -3,6 +3,7 @@
 
     type Theme = 'light' | 'dark';
     let theme = $state<Theme>('light');
+    let ready = $state(false);
 
     onMount(() => {
         const saved = localStorage.getItem('theme');
@@ -13,6 +14,7 @@
                   ? 'dark'
                   : 'light';
         document.documentElement.setAttribute('color-scheme', theme);
+        ready = true;
     });
 
     function toggle() {
@@ -20,43 +22,29 @@
         document.documentElement.setAttribute('color-scheme', theme);
         localStorage.setItem('theme', theme);
     }
+
+    const next = $derived(theme === 'dark' ? 'light' : 'dark');
 </script>
 
-<button
-    class="theme-toggle"
-    onclick={toggle}
-    aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-    aria-pressed={theme === 'dark'}
-></button>
+<button class="theme-toggle" class:ready onclick={toggle} aria-label={`Switch to ${next} mode`}>
+    {next}
+</button>
 
 <style>
     .theme-toggle {
-        cursor: pointer;
+        font: inherit;
+        color: var(--text-2);
         background: none;
-        border: 0;
-        display: grid;
-        place-items: center;
-        width: 22px;
-        height: 22px;
-        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.25rem;
+        padding: 0.15rem 0.6rem;
+        cursor: pointer;
+        visibility: hidden;
     }
-    .theme-toggle:before {
-        content: '';
-        width: 12px;
-        height: 12px;
-        border: 1.5px solid var(--text-4);
-        border-radius: 50%;
-        background: transparent;
-        transition:
-            transform 0.3s,
-            border-color 0.15s,
-            background-color 0.15s;
+    .theme-toggle.ready {
+        visibility: visible;
     }
-    .theme-toggle:hover:before {
-        border-color: var(--text-1);
-        background: var(--text-1);
-    }
-    :global(:root[color-scheme='dark']) .theme-toggle:before {
-        transform: rotate(180deg);
+    .theme-toggle:hover {
+        color: var(--text-1);
     }
 </style>

@@ -29,14 +29,12 @@
 
     {@render children()}
 
-    {#if data.dataset}
-        <footer>
-            Updated {data.dataset.generated_at.slice(0, 10)}.
-            <a href="https://github.com/chinzhening/squaredle-solver" rel="noreferrer">Solver</a>
-            ·
-            <a href="https://github.com/chinzhening/squaredle-perf" rel="noreferrer">Source</a>
-        </footer>
-    {/if}
+    <footer>
+        {#if data.dataset}Updated {data.dataset.generated_at.slice(0, 10)}.{/if}
+        <a href="https://github.com/chinzhening/squaredle-solver" rel="noreferrer">Solver</a>
+        ·
+        <a href="https://chinzhening.dev">chinzhening.dev</a>
+    </footer>
 </main>
 
 <style>

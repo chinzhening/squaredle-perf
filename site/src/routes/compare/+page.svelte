@@ -1,4 +1,5 @@
 <script lang="ts">
+    import SolverKey from '#lib/SolverKey.svelte';
     import ComparisonChart from '#lib/ComparisonChart.svelte';
     import ExternalLink from '#lib/ExternalLink.svelte';
     import {
@@ -94,14 +95,14 @@
             <div class="charts">
                 <figure>
                     <figcaption>
-                        <span class="sparse">Sparse</span> and <span class="linear">linear</span>
+                        <SolverKey solver="sparse" /> and <SolverKey solver="linear" />
                     </figcaption>
                     <ComparisonChart rows={charted} solvers={againstLinear} {spreads} />
                 </figure>
                 <figure>
                     <figcaption>
-                        <span class="flat">Flat</span> and <span class="pointer">pointer</span>
-                        against <span class="sparse">sparse</span>
+                        <SolverKey solver="flat" /> and <SolverKey solver="pointer" />
+                        against <SolverKey solver="sparse" />
                     </figcaption>
                     <ComparisonChart rows={charted} solvers={againstSparse} {spreads} relative />
                 </figure>
@@ -188,8 +189,8 @@
             Serialized size and bytes per node only depend on the word list and the binary format,
             which rarely changes. Bytes per node is the serialized size divided by the number of
             nodes, and shows how densely a format packs a node. The sparse trie has the fastest
-            deserialization time of 1.71ms and sits relatively on disk (and in memory) at 3.33MiB.
-            This isn't as compact as the serialized pointer trie, but the pointer trie takes 25x
+            deserialization time of 1.70ms and sits relatively on disk (and in memory) at 3.33MiB.
+            This isn't as compact as the serialized pointer trie, but the pointer trie takes 27x
             more time to deserialize. It has to make one heap allocation for every node and walk the
             bytes recursively to link each node to its children. Each node it builds is at least 216
             bytes in memory, so the loaded trie is far larger than the file. The sparse trie is
@@ -301,17 +302,5 @@
     .best {
         font-weight: 600;
         color: var(--text-1);
-    }
-    .sparse {
-        color: var(--solver-sparse);
-    }
-    .flat {
-        color: var(--solver-flat);
-    }
-    .pointer {
-        color: var(--solver-pointer);
-    }
-    .linear {
-        color: var(--solver-linear);
     }
 </style>

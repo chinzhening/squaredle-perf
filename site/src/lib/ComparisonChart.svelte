@@ -3,6 +3,7 @@
     import type { Attachment } from 'svelte/attachments';
     import type { Solver, SolveRow } from '#lib/data.ts';
     import { time } from '#lib/format.ts';
+    import { dash, stroke } from '#lib/solverStyle.ts';
 
     interface Dot {
         solver: string;
@@ -66,14 +67,22 @@
 
         const marks = solvers.flatMap((solver, index) => {
             const own = dots.filter((dot) => dot.solver === solver);
-            const colour = `var(--solver-${solver})`;
+            const colour = stroke(solver);
             const shift = (index - (solvers.length - 1) / 2) * 5;
             return [
                 Plot.lineY(
                     own,
                     Plot.groupX(
                         { y: 'mean' },
-                        { x: 'size', y: 'value', stroke: colour, strokeWidth: 1.5, dx: shift }
+                        {
+                            x: 'size',
+                            y: 'value',
+                            stroke: colour,
+                            strokeWidth: 1.5,
+                            strokeDasharray: dash(solver),
+                            strokeLinecap: 'round',
+                            dx: shift
+                        }
                     )
                 ),
                 Plot.dot(own, {
@@ -135,7 +144,8 @@
                         y1: 'lo',
                         y2: 'hi',
                         stroke: 'var(--text-2)',
-                        strokeWidth: 1.5
+                        strokeWidth: 1.5,
+                        strokeOpacity: 0.35
                     })
                 ),
                 Plot.tip(
